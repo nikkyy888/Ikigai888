@@ -106,6 +106,10 @@
   .socials{display:flex;justify-content:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.5rem;}
   .social-link{display:inline-flex;align-items:center;gap:.5rem;text-decoration:none;color:var(--ink);background:white;border:1.5px solid var(--line);border-radius:100px;padding:.75rem 1.4rem;font-size:.9rem;font-weight:500;transition:all .2s;}
   .social-link:hover{border-color:var(--ikigai);transform:translateY(-1px);}
+  .cta-pdf{background:linear-gradient(135deg,rgba(74,144,164,0.08),rgba(106,171,122,0.12));border:1.5px solid rgba(106,171,122,0.5);}
+  .cta-btn-pdf{background:var(--world);border:none;cursor:pointer;}
+  .cta-btn-pdf:hover{background:#5a9a6a;transform:translateY(-1px);}
+  .cta-btn-pdf:disabled{opacity:.6;cursor:wait;transform:none;}
 </style>
 </head>
 <body>
@@ -279,6 +283,7 @@ async function showAnalysis(){
 }
 
 function showResult(r){
+  lastResult=r;
   document.getElementById('screen-analysis').style.display='none';
   const el=document.getElementById('screen-result');
   el.style.display='block';
@@ -322,6 +327,13 @@ function showResult(r){
       <div class="section-label">Слово наставника</div>
       <div style="font-family:var(--serif);font-style:italic;font-size:0.97rem;line-height:1.8;color:rgba(26,26,46,0.65)">${r.closing}</div>
     </div>
+    <div class="cta-card cta-pdf">
+      <div class="cta-badge">Сохрани на память</div>
+      <div class="cta-title">Твой Икигай в красивом PDF</div>
+      <p class="cta-text">Скачай файл с результатом, планом на 7 дней и своими ответами. К нему удобно возвращаться и сверять свои шаги.</p>
+      <button class="cta-btn cta-btn-pdf" id="pdf-btn" onclick="downloadPDF()">Скачать PDF</button>
+    </div>
+
     <div class="cta-card cta-tg">
       <div class="cta-badge">Личный разбор</div>
       <div class="cta-title">Хочешь понять детальнее, что делать прямо сейчас?</div>
@@ -354,6 +366,200 @@ function openDonate(manual){
 }
 function closeDonate(){
   document.getElementById('donate-modal').classList.remove('open');
+}
+
+/* ───────── PDF: создаётся прямо в браузере, на сервер ничего не отправляется ───────── */
+let lastResult = null;
+const _scriptCache = {};
+function loadScript(src){
+  if(_scriptCache[src]) return _scriptCache[src];
+  _scriptCache[src] = new Promise((resolve, reject)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve;
+    s.onerror = () => { delete _scriptCache[src]; reject(new Error('не удалось загрузить библиотеку PDF')); };
+    document.head.appendChild(s);
+  });
+  return _scriptCache[src];
+}
+async function ensurePdfLib(){
+  if(window.pdfMake && window.pdfMake.vfs) return;
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.11/pdfmake.min.js');
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.11/vfs_fonts.js');
+}
+
+const PC = {ink:'#1a1a2e', soft:'#4d4d63', mute:'#8c8c9c', line:'#e6e1d6', love:'#e05c5c', skill:'#4a90a4', world:'#6aab7a', pay:'#c49a3c', ikigai:'#9b6fa8'};
+
+// убирает эмодзи и символы, которых нет в шрифте PDF
+function T(s){ return String(s==null?'':s).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').trim(); }
+
+function pdfTitle(text, color){
+  return {
+    headlineLevel:1, unbreakable:true, margin:[0,20,0,0],
+    stack:[
+      {text:text.toUpperCase(), fontSize:8.5, bold:true, color:color, characterSpacing:1.6, margin:[0,0,0,5]},
+      {canvas:[{type:'line', x1:0, y1:0, x2:495, y2:0, lineWidth:0.6, lineColor:PC.line}], margin:[0,0,0,10]}
+    ]
+  };
+}
+
+function pdfCell(label, color, title, body, bodyColor, bodySize){
+  const st = [{text:label.toUpperCase(), fontSize:7.5, bold:true, color:color, characterSpacing:1.3, margin:[0,0,0,4]}];
+  if(title) st.push({text:T(title), fontSize:11.5, bold:true, color:PC.ink, margin:[0,0,0,3]});
+  st.push({text:T(body), fontSize:bodySize, color:bodyColor, lineHeight:1.35});
+  return {stack:st};
+}
+
+function pdfGrid(c){
+  return {
+    table:{widths:['*','*'], dontBreakRows:true, body:[[c[0],c[1]],[c[2],c[3]]]},
+    layout:{
+      hLineWidth:()=>0.8, vLineWidth:()=>0.8,
+      hLineColor:()=>PC.line, vLineColor:()=>PC.line,
+      fillColor:()=>'#ffffff',
+      paddingLeft:()=>10, paddingRight:()=>10, paddingTop:()=>9, paddingBottom:()=>10
+    }
+  };
+}
+
+function buildPdfDoc(r){
+  const dateStr = new Date().toLocaleDateString('ru-RU',{day:'numeric', month:'long', year:'numeric'});
+  const cx=247, cy=72, rad=36, off=26;
+  const content = [];
+
+  // Обложка
+  content.push({text:'МОЙ ИКИГАЙ', alignment:'center', fontSize:11, bold:true, color:PC.ikigai, characterSpacing:5, margin:[0,6,0,14]});
+  content.push({canvas:[
+    {type:'ellipse', x:cx,     y:cy-off, r1:rad, r2:rad, color:PC.love,  fillOpacity:0.28},
+    {type:'ellipse', x:cx+off, y:cy,     r1:rad, r2:rad, color:PC.skill, fillOpacity:0.28},
+    {type:'ellipse', x:cx,     y:cy+off, r1:rad, r2:rad, color:PC.world, fillOpacity:0.28},
+    {type:'ellipse', x:cx-off, y:cy,     r1:rad, r2:rad, color:PC.pay,   fillOpacity:0.28},
+    {type:'ellipse', x:cx,     y:cy,     r1:9,   r2:9,   color:PC.ikigai}
+  ]});
+  content.push({text:T(r.statement), alignment:'center', fontSize:17, italics:true, color:PC.ink, lineHeight:1.4, margin:[24,18,24,6]});
+  content.push({text:dateStr.toUpperCase(), alignment:'center', fontSize:7.5, color:PC.mute, characterSpacing:1.5, margin:[0,0,0,4]});
+
+  // Четыре сферы
+  content.push(pdfTitle('Четыре сферы', PC.ikigai));
+  content.push(pdfGrid([
+    pdfCell('Что ты любишь', PC.love, null, r.love_insight, PC.soft, 9.5),
+    pdfCell(G('В чём ты {хорош|хороша}'), PC.skill, null, r.skill_insight, PC.soft, 9.5),
+    pdfCell('Что нужно миру', PC.world, null, r.world_insight, PC.soft, 9.5),
+    pdfCell('За что платят', PC.pay, null, r.pay_insight, PC.soft, 9.5)
+  ]));
+
+  // Пересечения
+  content.push(pdfTitle('Пересечения', PC.ikigai));
+  content.push(pdfGrid([
+    pdfCell('Страсть', PC.love, r.passion, G('Люблю + {Хорош|Хороша}'), PC.mute, 8),
+    pdfCell('Призвание', PC.skill, r.mission, 'Люблю + Миру', PC.mute, 8),
+    pdfCell('Миссия', PC.world, r.vocation, 'Миру + Платят', PC.mute, 8),
+    pdfCell('Профессия', PC.pay, r.profession, G('Платят + {Хорош|Хороша}'), PC.mute, 8)
+  ]));
+
+  // Первые 24 часа
+  const h24 = r.hours24 || [];
+  content.push(pdfTitle('Первые 24 часа', PC.love));
+  content.push({
+    table:{widths:['*'], body:[[{stack:h24.map((s,i)=>({
+      columns:[
+        {text:(i+1)+'.', width:16, bold:true, color:PC.love, fontSize:10},
+        {text:T(s), fontSize:9.5, color:PC.soft, lineHeight:1.4}
+      ],
+      margin:[0,0,0,i<h24.length-1?7:0]
+    }))}]]},
+    layout:{
+      hLineWidth:()=>0.8, vLineWidth:()=>0.8, hLineColor:()=>'#f0cfcf', vLineColor:()=>'#f0cfcf',
+      fillColor:()=>'#fcf0f0', paddingLeft:()=>14, paddingRight:()=>14, paddingTop:()=>12, paddingBottom:()=>12
+    }
+  });
+
+  // План на 7 дней
+  content.push(pdfTitle('План на 7 дней', PC.ikigai));
+  content.push({
+    table:{widths:[64,'*'], dontBreakRows:true, body:(r.days7||[]).map(d=>[
+      {text:T(d.day).toUpperCase(), fontSize:7.5, bold:true, color:PC.ikigai, characterSpacing:1},
+      {text:T(d.action), fontSize:9.5, color:PC.soft, lineHeight:1.4}
+    ])},
+    layout:{
+      hLineWidth:()=>0.8, vLineWidth:()=>0.8, hLineColor:()=>PC.line, vLineColor:()=>PC.line,
+      fillColor:()=>'#ffffff', paddingLeft:()=>10, paddingRight:()=>10, paddingTop:()=>9, paddingBottom:()=>9
+    }
+  });
+
+  // Слово наставника
+  content.push(pdfTitle('Слово наставника', PC.ikigai));
+  content.push({
+    table:{widths:['*'], body:[[{text:T(r.closing), italics:true, fontSize:10.5, color:PC.soft, lineHeight:1.55}]]},
+    layout:{
+      hLineWidth:()=>0, vLineWidth:(i)=>i===0?2:0, vLineColor:()=>PC.ikigai,
+      paddingLeft:()=>14, paddingRight:()=>6, paddingTop:()=>4, paddingBottom:()=>4
+    }
+  });
+
+  // Мои ответы (с новой страницы)
+  const ansTitle = pdfTitle('Мои ответы', PC.ikigai);
+  ansTitle.pageBreak = 'before';
+  content.push(ansTitle);
+  const sphereColor = {love:PC.love, skill:PC.skill, world:PC.world, pay:PC.pay};
+  QUESTIONS.forEach((q,i)=>{
+    content.push({
+      unbreakable:true, margin:[0,0,0,14],
+      stack:[
+        {text:G(SPHERE_NAMES[q.sphere]).toUpperCase(), fontSize:7.5, bold:true, color:sphereColor[q.sphere], characterSpacing:1.3, margin:[0,0,0,3]},
+        {text:G(q.text), fontSize:9.5, bold:true, color:PC.ink, lineHeight:1.35, margin:[0,0,0,4]},
+        {text:T(answers[i]) || '—', fontSize:9.5, color:PC.soft, lineHeight:1.45}
+      ]
+    });
+  });
+
+  // Контакты
+  content.push({
+    margin:[0,14,0,0], unbreakable:true,
+    table:{widths:['*'], body:[[{stack:[
+      {text:'Хочешь разобрать свой Икигай подробнее?', fontSize:12, bold:true, color:PC.ink, alignment:'center', margin:[0,0,0,5]},
+      {text:'Напиши мне в Telegram, и я подскажу, с чего начать именно тебе.', fontSize:9.5, color:PC.soft, alignment:'center', margin:[0,0,0,7]},
+      {text:'t.me/Nikkyy88', link:TELEGRAM_URL, fontSize:10.5, bold:true, color:PC.skill, alignment:'center', decoration:'underline', margin:[0,0,0,4]},
+      {text:'instagram.com/nikkyy_flow88', link:INSTAGRAM_URL, fontSize:9, color:PC.ikigai, alignment:'center', decoration:'underline'}
+    ]}]]},
+    layout:{
+      hLineWidth:()=>0.8, vLineWidth:()=>0.8, hLineColor:()=>'#d9cfe0', vLineColor:()=>'#d9cfe0',
+      fillColor:()=>'#f6f1f8', paddingLeft:()=>16, paddingRight:()=>16, paddingTop:()=>14, paddingBottom:()=>14
+    }
+  });
+
+  return {
+    pageSize:'A4', pageMargins:[50,48,50,56],
+    info:{title:'Мой Икигай', author:'Икигай'},
+    defaultStyle:{font:'Roboto', fontSize:10, color:PC.ink},
+    background:(page,size)=>({canvas:[
+      {type:'rect', x:0, y:0, w:size.width, h:size.height, color:'#faf8f4'},
+      {type:'rect', x:0, y:0, w:size.width, h:4, color:PC.ikigai}
+    ]}),
+    footer:(cur,total)=>({
+      columns:[
+        {text:'ИКИГАЙ · ПОИСК СМЫСЛА ЖИЗНИ', fontSize:7, color:PC.mute, characterSpacing:1.5},
+        {text:cur+' / '+total, alignment:'right', fontSize:7, color:PC.mute}
+      ],
+      margin:[50,0,50,0]
+    }),
+    pageBreakBefore:(node, following)=> node.headlineLevel===1 && following.length===0,
+    content
+  };
+}
+
+async function downloadPDF(){
+  if(!lastResult){ alert('Сначала пройди интервью до конца.'); return; }
+  const btn = document.getElementById('pdf-btn');
+  const label = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'Готовлю PDF…'; }
+  try{
+    await ensurePdfLib();
+    const name = 'Ikigai-' + new Date().toISOString().slice(0,10) + '.pdf';
+    pdfMake.createPdf(buildPdfDoc(lastResult)).download(name);
+  }catch(e){
+    alert('Не получилось создать PDF: ' + e.message + '. Проверь интернет и попробуй ещё раз.');
+  }
+  if(btn){ btn.disabled = false; btn.textContent = label; }
 }
 
 function restart(){
