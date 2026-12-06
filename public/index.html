@@ -39,7 +39,6 @@
   textarea{width:100%;min-height:130px;padding:1rem 1.1rem;border:1.5px solid var(--line);border-radius:10px;font-family:var(--sans);font-size:0.95rem;line-height:1.6;color:var(--ink);background:white;resize:vertical;outline:none;transition:border-color 0.2s;}
   textarea:focus{border-color:var(--ikigai);}
   .q-meta{display:flex;justify-content:space-between;margin-top:0.55rem;font-size:0.75rem;color:rgba(26,26,46,0.4);}
-  .ai-comment{background:white;border:1.5px solid var(--line);border-radius:14px;border-bottom-left-radius:4px;padding:1rem 1.2rem;font-size:0.87rem;line-height:1.65;color:rgba(26,26,46,0.75);margin-top:1rem;display:none;}
   #screen-analysis{display:none;text-align:center;padding:4rem 0;}
   .spinner{width:48px;height:48px;border:3px solid var(--line);border-top-color:var(--ikigai);border-radius:50%;animation:spin 0.9s linear infinite;margin:0 auto 2rem;}
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -67,7 +66,6 @@
   .day-act{font-size:0.89rem;line-height:1.65;color:rgba(26,26,46,0.8);}
   .restart-btn{display:block;text-align:center;font-size:0.78rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(26,26,46,0.4);cursor:pointer;margin-top:1.5rem;padding:0.8rem;background:none;border:none;width:100%;font-family:var(--sans);transition:color 0.2s;}
   .restart-btn:hover{color:var(--ink);}
-  .support-btn{color:var(--ikigai);font-weight:600;margin-top:2rem;}
   .btn{display:inline-flex;align-items:center;gap:0.5rem;padding:0.9rem 2.2rem;border-radius:100px;border:none;cursor:pointer;font-family:var(--sans);font-size:0.9rem;font-weight:500;transition:all 0.2s;}
   .btn-primary{background:var(--ink);color:white;}
   .btn-primary:hover{background:#2d2d4a;transform:translateY(-1px);}
@@ -90,10 +88,11 @@
   .donate-btn:hover{background:#2d2d4a;transform:translateY(-1px);}
   .donate-skip{display:block;margin:0 auto;background:none;border:none;font-family:var(--sans);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(26,26,46,.4);cursor:pointer;padding:.5rem;}
 
-  /* ── CTA BLOCKS (Telegram / поддержка / соцсети) ── */
+  /* ── CTA BLOCKS (PDF / Telegram / поддержка) ── */
   .cta-card{border-radius:16px;padding:1.6rem 1.4rem;text-align:center;margin-bottom:1.2rem;}
   .cta-tg{background:white;border:1.5px solid rgba(74,144,164,0.4);}
   .cta-support{background:linear-gradient(135deg,rgba(224,92,92,0.12),rgba(155,111,168,0.18));border:2px solid var(--ikigai);box-shadow:0 8px 30px rgba(155,111,168,0.22);}
+  .cta-pdf{background:linear-gradient(135deg,rgba(74,144,164,0.08),rgba(106,171,122,0.12));border:1.5px solid rgba(106,171,122,0.5);}
   .cta-badge{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ikigai);margin-bottom:.6rem;}
   .cta-title{font-family:var(--serif);font-size:1.2rem;font-weight:400;line-height:1.45;margin-bottom:.6rem;}
   .cta-text{font-size:.9rem;line-height:1.65;color:rgba(26,26,46,.72);margin-bottom:1.2rem;}
@@ -101,15 +100,14 @@
   .cta-btn-tg{background:var(--skill);}
   .cta-btn-tg:hover{background:#3b7889;transform:translateY(-1px);}
   .cta-btn-support{background:linear-gradient(135deg,var(--love),var(--ikigai));animation:ctaPulse 2.4s ease-in-out infinite;}
+  .cta-btn-pdf{background:var(--world);border:none;cursor:pointer;}
+  .cta-btn-pdf:hover{background:#5a9a6a;transform:translateY(-1px);}
+  .cta-btn-pdf:disabled{opacity:.6;cursor:wait;transform:none;}
   @keyframes ctaPulse{0%,100%{box-shadow:0 0 0 0 rgba(224,92,92,.45);}50%{box-shadow:0 0 0 12px rgba(224,92,92,0);}}
   .socials-label{text-align:center;font-size:.7rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:rgba(26,26,46,.45);margin:2rem 0 .9rem;}
   .socials{display:flex;justify-content:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.5rem;}
   .social-link{display:inline-flex;align-items:center;gap:.5rem;text-decoration:none;color:var(--ink);background:white;border:1.5px solid var(--line);border-radius:100px;padding:.75rem 1.4rem;font-size:.9rem;font-weight:500;transition:all .2s;}
   .social-link:hover{border-color:var(--ikigai);transform:translateY(-1px);}
-  .cta-pdf{background:linear-gradient(135deg,rgba(74,144,164,0.08),rgba(106,171,122,0.12));border:1.5px solid rgba(106,171,122,0.5);}
-  .cta-btn-pdf{background:var(--world);border:none;cursor:pointer;}
-  .cta-btn-pdf:hover{background:#5a9a6a;transform:translateY(-1px);}
-  .cta-btn-pdf:disabled{opacity:.6;cursor:wait;transform:none;}
 </style>
 </head>
 <body>
@@ -139,7 +137,6 @@
     <p class="question-hint" id="q-hint"></p>
     <textarea id="q-answer" placeholder="Напиши здесь — можно несколько строк..."></textarea>
     <div class="q-meta"><span id="q-counter">Вопрос 1 из 8</span><span id="char-count">0 символов</span></div>
-    <div class="ai-comment" id="ai-comment"></div>
     <div class="error-box" id="error-box"></div>
     <div class="nav-row">
       <button class="btn btn-ghost" id="btn-back" onclick="prevQ()">← Назад</button>
@@ -170,8 +167,8 @@
 // ── НАСТРОЙКИ ──
 const DONATE_URL = 'https://app.lava.top/products/a552a352-1c49-4a0b-93d5-6762f378e9df/c799d64f-1615-453a-82be-37a06e05d148?currency=RUB';
 const DONATE_DELAY_MS = 10000; // через сколько мс после результата показать окно доната (10000 = 10 секунд)
-const TELEGRAM_URL = 'https://t.me/Nikkyy888';
-const INSTAGRAM_URL = 'https://www.instagram.com/nikkyy_flow88';
+const TELEGRAM_URL = 'https://t.me/nikkyy888';
+const TIKTOK_URL = 'https://www.tiktok.com/@nikkyy_flow88';
 
 document.getElementById('donate-link').href = DONATE_URL;
 
@@ -183,7 +180,7 @@ function G(s){
   return s.replace(/\{([^|}]*)\|([^}]*)\}/g, (m, a, b) => gender === 'f' ? b : a);
 }
 
-// Подсказка для ИИ, чтобы он обращался в нужном роде
+// Подсказка для генерации итогового текста, чтобы обращение было в нужном роде
 function NOTE(){
   return gender === 'f'
     ? 'Пользователь — женщина. Обращайся к ней в женском роде (например: ты смогла, ты хороша, ты выбрала).'
@@ -203,7 +200,7 @@ const QUESTIONS=[
 const SPHERE_NAMES={love:'Что ты любишь',skill:'В чём ты {хорош|хороша}',world:'Что нужно миру',pay:'За что платят'};
 const STEPS=['Изучаю паттерны любви и страсти…','Нахожу скрытые таланты…','Ищу пересечения с потребностями мира…','Определяю точки монетизации…','Собираю картину воедино…','Формулирую твой Икигай…'];
 
-let current=0,answers=[],aiComments=[];
+let current=0,answers=[];
 let donateShown=false;
 
 function startJourney(g){
@@ -224,9 +221,6 @@ function renderQuestion(){
   document.getElementById('char-count').textContent=(answers[current]||'').length+' символов';
   document.getElementById('btn-back').style.visibility=current===0?'hidden':'visible';
   document.getElementById('btn-next').textContent=current===QUESTIONS.length-1?'Завершить ✦':'Далее →';
-  const c=document.getElementById('ai-comment');
-  if(aiComments[current]){c.style.display='block';c.innerHTML='<strong style="color:var(--ikigai)">✦ Заметка ИИ:</strong> '+aiComments[current];}
-  else c.style.display='none';
   document.getElementById('error-box').style.display='none';
   document.getElementById('progress').style.width=(current/QUESTIONS.length*100)+'%';
 }
@@ -241,20 +235,6 @@ async function nextQ(){
   const val=document.getElementById('q-answer').value.trim();
   if(val.length<10){showError('Напиши чуть подробнее — хотя бы несколько слов.');return;}
   answers[current]=val;
-  const btn=document.getElementById('btn-next');
-  btn.disabled=true;btn.textContent='…';
-  try{
-    const q=QUESTIONS[current];
-    const res=await fetch('/api/comment',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        sphere:G(SPHERE_NAMES[q.sphere]),
-        question:G(q.text),
-        answer:val+'\n['+NOTE()+']'
-      })});
-    const d=await res.json();
-    if(d.text) aiComments[current]=d.text;
-  }catch(e){}
-  btn.disabled=false;
   if(current<QUESTIONS.length-1){current++;renderQuestion();}
   else await showAnalysis();
 }
@@ -327,6 +307,7 @@ function showResult(r){
       <div class="section-label">Слово наставника</div>
       <div style="font-family:var(--serif);font-style:italic;font-size:0.97rem;line-height:1.8;color:rgba(26,26,46,0.65)">${r.closing}</div>
     </div>
+
     <div class="cta-card cta-pdf">
       <div class="cta-badge">Сохрани на память</div>
       <div class="cta-title">Твой Икигай в красивом PDF</div>
@@ -350,8 +331,8 @@ function showResult(r){
 
     <div class="socials-label">Я в соцсетях</div>
     <div class="socials">
-      <a class="social-link" href="${INSTAGRAM_URL}" target="_blank" rel="noopener">📸 Instagram</a>
-      <a class="social-link" href="${TELEGRAM_URL}" target="_blank" rel="noopener">✈️ Telegram</a>
+      <a class="social-link" href="${TIKTOK_URL}" target="_blank" rel="noopener">🎵 TikTok</a>
+      <a class="social-link" href="${TELEGRAM_URL}" target="_blank" rel="noopener">✈️ @nikkyy888</a>
     </div>
 
     <button class="restart-btn" onclick="restart()">Пройти заново ↺</button>`;
@@ -518,8 +499,8 @@ function buildPdfDoc(r){
     table:{widths:['*'], body:[[{stack:[
       {text:'Хочешь разобрать свой Икигай подробнее?', fontSize:12, bold:true, color:PC.ink, alignment:'center', margin:[0,0,0,5]},
       {text:'Напиши мне в Telegram, и я подскажу, с чего начать именно тебе.', fontSize:9.5, color:PC.soft, alignment:'center', margin:[0,0,0,7]},
-      {text:'t.me/Nikkyy88', link:TELEGRAM_URL, fontSize:10.5, bold:true, color:PC.skill, alignment:'center', decoration:'underline', margin:[0,0,0,4]},
-      {text:'instagram.com/nikkyy_flow88', link:INSTAGRAM_URL, fontSize:9, color:PC.ikigai, alignment:'center', decoration:'underline'}
+      {text:'t.me/nikkyy888', link:TELEGRAM_URL, fontSize:10.5, bold:true, color:PC.skill, alignment:'center', decoration:'underline', margin:[0,0,0,4]},
+      {text:'tiktok.com/@nikkyy_flow88', link:TIKTOK_URL, fontSize:9, color:PC.ikigai, alignment:'center', decoration:'underline'}
     ]}]]},
     layout:{
       hLineWidth:()=>0.8, vLineWidth:()=>0.8, hLineColor:()=>'#d9cfe0', vLineColor:()=>'#d9cfe0',
@@ -563,7 +544,7 @@ async function downloadPDF(){
 }
 
 function restart(){
-  current=0;answers=[];aiComments=[];
+  current=0;answers=[];
   document.getElementById('screen-result').style.display='none';
   document.getElementById('screen-intro').style.display='block';
   document.getElementById('progress').style.width='0%';
