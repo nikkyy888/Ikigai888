@@ -9,30 +9,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
-// Proxy endpoint — AI comment per question
-app.post('/api/comment', async (req, res) => {
-  const { sphere, question, answer } = req.body;
-  try {
-    const result = await callClaude(
-      `Ты — мудрый японский наставник, помогающий человеку найти его Икигай.
-Человек ответил на вопрос из сферы "${sphere}":
-Вопрос: "${question}"
-Ответ: "${answer}"
 
-Напиши одно короткое (1-2 предложения) тёплое наблюдение или уточняющую мысль.
-Говори на русском языке, без лишних слов, с заботой.`, 150);
-    res.json({ text: result });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
+const SYSTEM = 'Ты всегда отвечаешь только одним валидным JSON-объектом, без пояснений и без markdown. Даже если ответы человека короткие, неполные или странные, всё равно сформулируй его Икигай по тому, что есть, бережно и тепло. Никогда не отказывайся и не задавай уточняющих вопросов.';
 
-// Proxy endpoint — full Ikigai analysis
+// Полный анализ Икигай
 app.post('/api/ikigai', async (req, res) => {
   const { qa } = req.body;
-  try {
-    const text = await callClaude(
-      `Ты — мудрый наставник по японской философии Икигай. Проведи глубокий анализ ответов человека и сформулируй его Икигай.
+  const prompt = `Ты — мудрый наставник по японской философии Икигай. Проведи глубокий анализ ответов человека и сформулируй его Икигай.
 
 ОТВЕТЫ ЧЕЛОВЕКА:
 ${qa}
@@ -56,17 +39,34 @@ ${qa}
     {"day":"День 7","action":"Итог недели — рефлексия или первый видимый результат"}
   ],
   "closing": "Тёплое завершающее слово от наставника — 2-3 предложения"
-}`, 2000);
+}`;
 
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) return res.status(500).json({ error: 'JSON не найден в ответе' });
-    res.json(JSON.parse(match[0]));
+  try {
+    let result = null;
+    for (let attempt = 1; attempt <= 2 && !result; attempt++) {
+      const text = await callClaude(prompt, 3000, SYSTEM);
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        try {
+          result = JSON.parse(match[0]);
+        } catch (e) {
+          console.error('Ошибка разбора JSON (попытка ' + attempt + '):', e.message);
+        }
+      } else {
+        console.error('В ответе модели нет JSON (попытка ' + attempt + '):', text.slice(0, 300));
+      }
+    }
+    if (!result) {
+      return res.status(500).json({ error: 'Не удалось сформировать результат. Попробуй ещё раз.' });
+    }
+    res.json(result);
   } catch (e) {
+    console.error(e.message);
     res.status(500).json({ error: e.message });
   }
 });
 
-async function callClaude(prompt, maxTokens) {
+async function callClaude(prompt, maxTokens, system) {
   const res = await fetch(ANTHROPIC_API, {
     method: 'POST',
     headers: {
@@ -77,12 +77,20 @@ async function callClaude(prompt, maxTokens) {
     body: JSON.stringify({
       model: MODEL,
       max_tokens: maxTokens,
+      system: system,
       messages: [{ role: 'user', content: prompt }]
     })
   });
   const data = await res.json();
   if (data.error) throw new Error(data.error.message);
-  return data.content?.[0]?.text || '';
+
+  // Собираем текст изо всех блоков ответа, а не только из первого
+  const blocks = data.content || [];
+  const text = blocks.filter(b => b.type === 'text').map(b => b.text).join('');
+  if (!text) {
+    console.error('Пустой текст. stop_reason:', data.stop_reason, '| типы блоков:', blocks.map(b => b.type).join(','));
+  }
+  return text;
 }
 
 const PORT = process.env.PORT || 3000;
